@@ -1,6 +1,7 @@
 # Публикации (OpenAIRE) на Flutter
 
-ЛР2 (веха В1 «Каркас») и ЛР3 (веха В2 «Данные»). Курс кроссплатформенной разработки, группа ПИН-252т.
+ЛР2 (веха В1 «Каркас»), ЛР3 (веха В2 «Данные») и ЛР6 (веха В3 «Платформа»). Курс
+кроссплатформенной разработки, группа ПИН-252т.
 
 ## Предметная область
 
@@ -18,14 +19,19 @@
 - карточка публикации: авторы, дата, издатель, тип, тематики, аннотация;
 - похожие публикации на карточке: те, у которых есть общие тематики, загружаются параллельно;
 - светлая и тёмная тема;
-- интерфейс на русском и английском, язык переключается кнопкой в шапке.
+- интерфейс на русском и английском, язык переключается кнопкой в шапке;
+- выбранные тема и язык сохраняются и восстанавливаются до первого кадра;
+- список и поиск открываются без сети из сохранённых страниц, над списком плашка;
+- избранное хранится на устройстве целиком, открывается и удаляется без сети;
+- избранное экспортируется в JSON: на macOS в «Загрузки», в браузере через скачивание;
+- при ширине от 840 логических точек список и текущий экран стоят рядом, меньше — друг за другом.
 
 ## Данные
 
 Источник — OpenAIRE Graph API, сущность
 [research product](https://graph.openaire.eu/docs/data-model/entities/research-product/).
 
-Адрес сервера: `https://api.openaire.eu/graph/v1`, задан только в `common/network/dio_client.dart`.
+Адрес сервера: `https://api.openaire.eu/graph/v2`, задан только в `common/network/dio_client.dart`.
 В список попадают типы `publication`, `dataset` и `software`, тип `other` отфильтрован.
 
 | Поле модели | Поле в API | Что это |
@@ -41,15 +47,73 @@
 
 Содержимое каталога на английском и не переводится. Переводится только интерфейс.
 
+## Хранение
+
+Второй датасорс лежит рядом с сетевым в `features/publication/data/data_sources`. Он
+читает и пишет `shared_preferences`: в браузере это `localStorage`, в macOS — файл
+настроек приложения.
+
+| Что хранится | Ключ | Значение |
+|---|---|---|
+| Тема | `theme_mode` | `light` или `dark` |
+| Язык | `locale` | `ru` или `en` |
+| Страница списка | `page_<страница>_<размер>` | JSON-строка со списком записей |
+| Страница поиска | `search_<запрос>_<страница>_<размер>` | JSON-строка со списком записей |
+| Избранное | `favorites` | JSON-строка со списком записей |
+
+Запись на диске — не ответ сервера, а собственный формат `StoredPublicationDto`:
+в нём все поля модели, поэтому без сети видны название, авторы, тип и тематики.
+
+Успешный ответ сети сохраняется целиком, включая пустой результат. Если сеть
+ответила ошибкой сервера, 404 или непонятным JSON, кэш не подставляется: это ответ,
+и его надо показать. Сохранённая страница берётся только при `NoConnectionException`
+и `TimeoutLoadException`. Если сохранённого нет или он не читается, наверх уходит
+исходная сетевая ошибка. Запись одной и той же страницы сериализована: более старый
+ответ не перезапишет более новый. Ошибка записи кэша не ломает уже полученный ответ
+сети.
+
+Тема и язык читаются в `main` до `runApp`, поэтому первый кадр сразу рисуется в
+сохранённой теме и на сохранённом языке. Нет сохранённого значения или оно
+непонятное — светлая тема и русский язык.
+
 ## Запуск
 
 ```bash
 flutter pub get
-flutter run -d chrome              # браузер
-flutter run -d macos               # второй таргет
-dart run tool/check_arb.dart       # сверка ключей ru/en
+flutter run -d chrome --web-port 8080   # браузер
+flutter run -d macos                    # второй таргет
+dart run tool/check_arb.dart            # сверка ключей ru/en
 dart run build_runner build --delete-conflicting-outputs   # после правки DTO
 ```
+
+Сборка для проверки офлайна в браузере:
+
+```bash
+flutter build web --no-web-resources-cdn
+python3 -m http.server 8080 --directory build/web
+```
+
+`--no-web-resources-cdn` кладёт CanvasKit и движок в `build/web`, а не берёт их с
+CDN. Шрифт Roboto с кириллицей лежит в `assets/fonts` вместе с лицензией, поэтому
+без сети текст тоже рисуется.
+
+Открыть `http://localhost:8080/` при включённой сети и дать приложению загрузиться:
+сервис-воркер `web/service_worker.js` сохранит файлы оболочки в Cache Storage. После
+этого в DevTools → Network выбрать `Offline` и нажать F5 — приложение откроется из
+сохранённой оболочки, а список и избранное — из `localStorage`. Самый первый визит
+без сети не работает: оболочку ещё нечем отдать.
+
+Проверка «без сети и без кэша»: очистить Local Storage (не Cache Storage) и нажать
+F5 при Offline. Оболочка останется в Cache Storage, приложение откроется и покажет
+ошибку с «Повторить». Local Storage хранит тему, язык, страницы и избранное; Cache
+Storage — только файлы приложения, запросы к API туда не попадают.
+
+Экспорт избранного: в браузере файл `openaire_favorites.json` уходит в загрузки
+браузера, и приложение не знает, куда браузер его положил. В macOS файл пишется в
+`~/Downloads/openaire_favorites.json`; если папки загрузок нет или `path_provider`
+не смог её отдать, берутся документы приложения. Точный путь показывается в
+сообщении, ошибка каталога или записи возвращается сообщением, а не падением. Для записи в «Загрузки» в
+`macos/Runner/*.entitlements` открыт доступ к папке загрузок, sandbox не отключён.
 
 ## Как устроен проект
 
@@ -58,26 +122,32 @@ dart run build_runner build --delete-conflicting-outputs   # после прав
 | `features/publication/domain` | модель `PublicationModel`, тип `PublicationType` и интерфейс репозитория |
 | `features/publication/data/api` | API-клиент: один метод на один адрес, возвращает DTO |
 | `features/publication/data/dto` | DTO на `json_serializable`, рядом сгенерированные `.g.dart` |
-| `features/publication/data/data_sources` | интерфейс датасорса и сетевая реализация: `DioException` превращается в `LoadException` |
-| `features/publication/data/mappers` | DTO в модель приложения |
-| `features/publication/data` | репозиторий на датасорсе |
-| `features/publication/presentation/bloc` | Cubit списка и Bloc детали с их состояниями |
+| `features/publication/data/data_sources` | сетевой и локальный датасорсы: `DioException` превращается в `LoadException`, JSON — в `StoredPublicationDto` |
+| `features/publication/data/mappers` | DTO ответа и DTO хранилища в модель приложения |
+| `features/publication/data` | репозиторий на двух датасорсах, репозиторий избранного |
+| `features/publication/presentation/bloc` | Cubit списка, Bloc детали, Cubit избранного с их состояниями |
 | `features/publication/presentation/view` | экраны и виджеты |
 | `features/publication/presentation/utils` | расширения для показа модели |
 | `common/navigation` | адреса экранов и go_router |
+| `common/layout` | порог 840 логических точек и каркас с двумя панелями |
+| `common/settings` | `SettingsStorage` поверх `shared_preferences` |
 | `common/theme` | цвета, тема, Cubit темы |
 | `common/locale` | Cubit языка |
-| `common/network` | Dio и свои ошибки загрузки `LoadException` |
+| `common/network` | Dio, свои ошибки загрузки и проверка `navigator.onLine` в браузере |
+| `common/platform` | экспорт файла: реализации для браузера и для `dart:io` |
 | `common/widgets` | шапка, кнопки темы и языка, экран ошибки с «Повторить» |
 | `lib/l10n` | подписи интерфейса, две локали |
+| `web` | настройка загрузчика Flutter и сервис-воркер оболочки |
 
 Цепочка: **API-клиент → датасорс → репозиторий → Cubit/Bloc → экран.** Собирается в `app.dart`:
-`PublicationRepository(NetworkPublicationDataSource(PublicationApi(DioClient.create())))`, репозиторий
-зарегистрирован через `RepositoryProvider` по интерфейсу.
+`PublicationRepository(NetworkPublicationDataSource(...), LocalPublicationDataSource(SharedPreferencesAsync()))`
+и `FavoritesRepository` на том же локальном датасорсе. Оба зарегистрированы через `RepositoryProvider`
+по интерфейсу.
 
-Список — Cubit с методами `load()`, `retry()`, `search(query)` и `loadMore()`, создаётся в корне
-приложения, поэтому список и запрос сохраняются после возврата с детали. Деталь — Bloc с событиями
-`PublicationDetailOpened` и `PublicationDetailRetried`, его создаёт экран детали.
+Список — Cubit с методами `load()`, `retry()`, `search(query)`, `loadMore()` и `retryLoadMore()`,
+создаётся в корне приложения, поэтому список и запрос сохраняются после возврата с детали. Деталь — Bloc
+с событиями `PublicationDetailOpened` и `PublicationDetailRetried`, его создаёт экран детали. Избранное —
+Cubit в корне: звезда на детали и экран избранного смотрят в одно состояние.
 
 Какие адреса вызывает приложение:
 
