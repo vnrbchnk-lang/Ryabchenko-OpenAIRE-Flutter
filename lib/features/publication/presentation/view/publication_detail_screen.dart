@@ -10,6 +10,7 @@ import 'package:openaire_publications/features/publication/presentation/bloc/det
 import 'package:openaire_publications/features/publication/presentation/utils/publication_format.dart';
 import 'package:openaire_publications/features/publication/presentation/utils/publication_type_format.dart';
 import 'package:openaire_publications/features/publication/presentation/view/widgets/detail_field.dart';
+import 'package:openaire_publications/features/publication/presentation/view/widgets/favorite_button.dart';
 import 'package:openaire_publications/features/publication/presentation/view/widgets/related_list.dart';
 import 'package:openaire_publications/l10n/app_localizations.dart';
 
@@ -25,6 +26,16 @@ class PublicationDetailScreen extends StatelessWidget {
           PublicationDetailBloc(context.read<IPublicationRepository>())
             ..add(PublicationDetailOpened(id)),
       child: AppScaffold(
+        actions: [
+          BlocBuilder<PublicationDetailBloc, PublicationDetailState>(
+            builder: (context, state) => switch (state) {
+              PublicationDetailLoaded(:final details) => FavoriteButton(
+                publication: details.publication,
+              ),
+              _ => const SizedBox.shrink(),
+            },
+          ),
+        ],
         body: BlocBuilder<PublicationDetailBloc, PublicationDetailState>(
           builder: (context, state) => switch (state) {
             PublicationDetailLoading() => const Center(

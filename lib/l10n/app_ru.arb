@@ -45,5 +45,33 @@
     }
   },
   "errorBadResponse": "Сервер прислал непонятный ответ",
-  "actionRetry": "Повторить"
+  "errorRequestFailed": "Не удалось выполнить запрос",
+  "actionRetry": "Повторить",
+  "actionOpenFavorites": "Избранное",
+  "actionAddFavorite": "Добавить в избранное",
+  "actionRemoveFavorite": "Убрать из избранного",
+  "favoritesEmpty": "В избранном пока пусто. Нажмите звезду на странице публикации",
+  "favoritesSaveFailed": "Не удалось сохранить избранное",
+  "favoritesLoadFailed": "Не удалось прочитать избранное",
+  "cacheBanner": "Нет связи с сервером. Показаны сохранённые данные",
+  "selectPublicationHint": "Выберите публикацию в списке",
+  "actionExportFavorites": "Экспортировать избранное",
+  "exportSavedTo": "Файл сохранён: {path}",
+  "@exportSavedTo": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "exportDownloaded": "Файл отдан браузеру на скачивание",
+  "exportNotSupported": "На этой платформе экспорт файла недоступен",
+  "exportFailed": "Не удалось сохранить файл: {reason}",
+  "@exportFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
+import 'package:openaire_publications/common/network/connection_status.dart';
 import 'package:openaire_publications/common/network/load_exception.dart';
 import 'package:openaire_publications/features/publication/data/api/publication_api.dart';
 import 'package:openaire_publications/features/publication/data/data_sources/i_publication_data_source.dart';
@@ -45,16 +47,22 @@ final class NetworkPublicationDataSource implements IPublicationDataSource {
   LoadException _fromDio(DioException error) => switch (error.type) {
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
-    DioExceptionType.receiveTimeout ||
-    DioExceptionType.transformTimeout => const TimeoutLoadException(),
+    DioExceptionType.receiveTimeout => const TimeoutLoadException(),
+    DioExceptionType.transformTimeout => const BadResponseException(),
     DioExceptionType.badResponse when error.response?.statusCode == 404 =>
       const NotFoundException(),
     DioExceptionType.badResponse => ServerException(error.response?.statusCode),
+    DioExceptionType.badCertificate ||
+    DioExceptionType.cancel => const RequestFailedException(),
+    DioExceptionType.connectionError =>
+      kIsWeb && !isBrowserOffline
+          ? const RequestFailedException()
+          : const NoConnectionException(),
     DioExceptionType.unknown when error.error is FormatException =>
       const BadResponseException(),
-    DioExceptionType.connectionError ||
-    DioExceptionType.badCertificate ||
-    DioExceptionType.cancel ||
-    DioExceptionType.unknown => const NoConnectionException(),
+    DioExceptionType.unknown =>
+      isSocketError(error.error) || isBrowserOffline
+          ? const NoConnectionException()
+          : const RequestFailedException(),
   };
 }

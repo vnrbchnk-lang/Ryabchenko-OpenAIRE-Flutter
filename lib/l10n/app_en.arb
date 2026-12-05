@@ -24,5 +24,19 @@
   "errorNotFound": "No such record",
   "errorServer": "Server error ({code})",
   "errorBadResponse": "The server sent a response that could not be read",
-  "actionRetry": "Retry"
+  "errorRequestFailed": "The request could not be completed",
+  "actionRetry": "Retry",
+  "actionOpenFavorites": "Favorites",
+  "actionAddFavorite": "Add to favorites",
+  "actionRemoveFavorite": "Remove from favorites",
+  "favoritesEmpty": "No favorites yet. Tap the star on a publication page",
+  "favoritesSaveFailed": "Could not save favorites",
+  "favoritesLoadFailed": "Could not read favorites",
+  "cacheBanner": "No connection to the server. Showing saved data",
+  "selectPublicationHint": "Select a publication in the list",
+  "actionExportFavorites": "Export favorites",
+  "exportSavedTo": "File saved: {path}",
+  "exportDownloaded": "File handed to the browser for download",
+  "exportNotSupported": "File export is not available on this platform",
+  "exportFailed": "Could not save the file: {reason}"
 }
