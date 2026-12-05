@@ -15,15 +15,19 @@ final class PublicationListLoaded extends PublicationListState {
   const PublicationListLoaded({
     required super.query,
     required this.items,
+    required this.page,
     required this.hasMore,
     this.isLoadingMore = false,
     this.loadMoreError,
+    this.fromCache = false,
   });
 
   final List<PublicationModel> items;
+  final int page;
   final bool hasMore;
   final bool isLoadingMore;
   final LoadException? loadMoreError;
+  final bool fromCache;
 }
 
 final class PublicationListFailure extends PublicationListState {

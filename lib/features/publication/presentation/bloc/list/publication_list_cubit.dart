@@ -17,72 +17,113 @@ class PublicationListCubit extends Cubit<PublicationListState> {
 
   Timer? _searchTimer;
 
+  String? _pendingQuery;
+
+  int _generation = 0;
+
   Future<void> load() => _load('');
 
-  Future<void> retry() => _load(state.query);
+  Future<void> retry() => _load(_pendingQuery ?? state.query);
 
   void search(String query) {
+    _generation++;
     _searchTimer?.cancel();
-    _searchTimer = Timer(_searchDelay, () => _load(query.trim()));
+    final normalized = query.trim();
+    _pendingQuery = normalized;
+    _searchTimer = Timer(_searchDelay, () => _load(normalized));
   }
 
   Future<void> loadMore() async {
+    if (_pendingQuery != null) return;
     final current = state;
     if (current is! PublicationListLoaded ||
         !current.hasMore ||
         current.isLoadingMore) {
       return;
     }
+    await _loadMore(current, current.page + 1);
+  }
+
+  Future<void> retryLoadMore() async {
+    if (_pendingQuery != null) return;
+    final current = state;
+    if (current is! PublicationListLoaded || current.loadMoreError == null) {
+      return;
+    }
+    await _loadMore(current, current.page + 1);
+  }
+
+  Future<void> _loadMore(PublicationListLoaded current, int page) async {
+    final generation = _generation;
     emit(
       PublicationListLoaded(
         query: current.query,
         items: current.items,
+        page: current.page,
         hasMore: true,
         isLoadingMore: true,
+        fromCache: current.fromCache,
       ),
     );
     try {
       final next = await _repository.getPublications(
-        page: current.items.length ~/ _pageSize + 1,
+        page: page,
         pageSize: _pageSize,
       );
-      if (isClosed || state.query != current.query) return;
+      if (isClosed ||
+          generation != _generation ||
+          state.query != current.query) {
+        return;
+      }
       emit(
         PublicationListLoaded(
           query: current.query,
-          items: [...current.items, ...next],
-          hasMore: next.length == _pageSize,
+          items: [...current.items, ...next.items],
+          page: page,
+          hasMore: next.items.length == _pageSize,
+          fromCache: current.fromCache || next.fromCache,
         ),
       );
     } on LoadException catch (error) {
-      if (isClosed || state.query != current.query) return;
+      if (isClosed ||
+          generation != _generation ||
+          state.query != current.query) {
+        return;
+      }
       emit(
         PublicationListLoaded(
           query: current.query,
           items: current.items,
+          page: current.page,
           hasMore: true,
           loadMoreError: error,
+          fromCache: current.fromCache,
         ),
       );
     }
   }
 
   Future<void> _load(String query) async {
+    _searchTimer?.cancel();
+    _pendingQuery = null;
+    final generation = ++_generation;
     emit(PublicationListLoading(query: query));
     try {
-      final items = query.isEmpty
+      final page = query.isEmpty
           ? await _repository.getPublications(page: 1, pageSize: _pageSize)
           : await _repository.searchPublications(query);
-      if (isClosed || state.query != query) return;
+      if (isClosed || generation != _generation || state.query != query) return;
       emit(
         PublicationListLoaded(
           query: query,
-          items: items,
-          hasMore: query.isEmpty && items.length == _pageSize,
+          items: page.items,
+          page: 1,
+          hasMore: query.isEmpty && page.items.length == _pageSize,
+          fromCache: page.fromCache,
         ),
       );
     } on LoadException catch (error) {
-      if (isClosed || state.query != query) return;
+      if (isClosed || generation != _generation || state.query != query) return;
       emit(PublicationListFailure(query: query, error: error));
     }
   }

@@ -6,9 +6,16 @@ import 'package:openaire_publications/features/publication/presentation/utils/pu
 import 'package:openaire_publications/features/publication/presentation/view/widgets/publication_placeholder.dart';
 
 class PublicationCard extends StatelessWidget {
-  const PublicationCard({super.key, required this.publication});
+  const PublicationCard({
+    super.key,
+    required this.publication,
+    this.trailing,
+    this.onTap,
+  });
 
   final PublicationModel publication;
+  final Widget? trailing;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +26,7 @@ class PublicationCard extends StatelessWidget {
       color: theme.colorScheme.surfaceContainer,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.push(AppRoutes.detail(publication.id)),
+        onTap: onTap ?? () => context.push(AppRoutes.detail(publication.id)),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -56,6 +63,7 @@ class PublicationCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (trailing != null) ...[const SizedBox(width: 8), trailing!],
             ],
           ),
         ),

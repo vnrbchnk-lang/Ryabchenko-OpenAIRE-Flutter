@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:openaire_publications/common/navigation/app_router.dart';
 import 'package:openaire_publications/common/widgets/app_scaffold.dart';
 import 'package:openaire_publications/common/widgets/load_error_view.dart';
 import 'package:openaire_publications/features/publication/presentation/bloc/list/publication_list_cubit.dart';
 import 'package:openaire_publications/features/publication/presentation/bloc/list/publication_list_state.dart';
+import 'package:openaire_publications/features/publication/presentation/view/widgets/cache_banner.dart';
 import 'package:openaire_publications/features/publication/presentation/view/widgets/publication_card.dart';
 import 'package:openaire_publications/features/publication/presentation/view/widgets/search_field.dart';
 import 'package:openaire_publications/l10n/app_localizations.dart';
@@ -15,11 +18,24 @@ class PublicationListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cubit = context.read<PublicationListCubit>();
     return AppScaffold(
+      actions: [
+        IconButton(
+          onPressed: () => context.push(AppRoutes.favorites),
+          tooltip: AppLocalizations.of(context).actionOpenFavorites,
+          icon: const Icon(Icons.star),
+        ),
+      ],
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: SearchField(onChanged: cubit.search),
+          ),
+          BlocSelector<PublicationListCubit, PublicationListState, bool>(
+            selector: (state) =>
+                state is PublicationListLoaded && state.fromCache,
+            builder: (context, fromCache) =>
+                fromCache ? const CacheBanner() : const SizedBox.shrink(),
           ),
           Expanded(
             child: BlocBuilder<PublicationListCubit, PublicationListState>(
@@ -94,7 +110,10 @@ class _PublicationListState extends State<_PublicationList> {
       itemCount: state.items.length + (showFooter ? 1 : 0),
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) => index < state.items.length
-          ? PublicationCard(publication: state.items[index])
+          ? PublicationCard(
+              publication: state.items[index],
+              onTap: () => context.go(AppRoutes.detail(state.items[index].id)),
+            )
           : _Footer(state: state),
     );
   }
@@ -116,7 +135,7 @@ class _Footer extends StatelessWidget {
             )
           : LoadErrorView(
               error: error,
-              onRetry: context.read<PublicationListCubit>().loadMore,
+              onRetry: context.read<PublicationListCubit>().retryLoadMore,
             ),
     );
   }

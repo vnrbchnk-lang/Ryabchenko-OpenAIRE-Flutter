@@ -23,3 +23,7 @@ final class ServerException extends LoadException {
 final class BadResponseException extends LoadException {
   const BadResponseException();
 }
+
+final class RequestFailedException extends LoadException {
+  const RequestFailedException();
+}

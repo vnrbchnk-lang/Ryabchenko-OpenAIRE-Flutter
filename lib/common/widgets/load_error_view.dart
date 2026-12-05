@@ -19,6 +19,7 @@ class LoadErrorView extends StatelessWidget {
         statusCode?.toString() ?? '?',
       ),
       BadResponseException() => l10n.errorBadResponse,
+      RequestFailedException() => l10n.errorRequestFailed,
     };
     return Padding(
       padding: const EdgeInsets.all(24),
