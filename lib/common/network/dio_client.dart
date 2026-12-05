@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 abstract final class DioClient {
-  static const String baseUrl = 'https://api.openaire.eu/graph/v1';
+  static const String baseUrl = 'https://api.openaire.eu/graph/v2';
 
   static Dio create() {
     final dio = Dio(
